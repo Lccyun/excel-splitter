@@ -88,6 +88,17 @@
   .fallback { font-size: 12px; opacity: .85; }
   .fallback a { color: inherit; text-decoration: underline; }
 
+  /* 视觉隐藏但可被 label 点开。绝不能用 display:none —— iOS 和微信内置浏览器会直接忽略 */
+  .sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   @media (max-width: 640px) {
     body { padding: 16px 12px 44px; }
     h1 { font-size: 19px; }
@@ -120,11 +131,14 @@
     <br>支持 <code>.xlsx</code> 和新老两种 Excel 文件；老的 <code>.xls</code> 会先转成 xlsx（公式保留计算后的值）。
   </p>
 
-  <div id="drop">
+  <label id="drop" for="fileInput">
+    <input type="file" id="fileInput" class="sr-only"
+           accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+           multiple>
     <div class="icon">📄</div>
     <div class="big">点这里选文件，或者把 Excel 拖进来</div>
     <div class="small">可以一次拖多个</div>
-  </div>
+  </label>
 
   <div id="list"></div>
 
@@ -981,12 +995,7 @@ cmds[i++]=y+"="+val}}cmds.length=i;return cmds}var utils={encode_col:encode_col,
 
   var jobs = [];   // {id, name, size, buffer, sheets:[{name,state}], sel:{}}
 
-  var fileInput = document.createElement('input');
-  fileInput.type = 'file';
-  fileInput.accept = '.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel';
-  fileInput.multiple = true;
-  fileInput.style.display = 'none';
-  document.body.appendChild(fileInput);
+  var fileInput = document.getElementById('fileInput');
 
   var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   if (isMobile) {
@@ -1015,7 +1024,8 @@ cmds[i++]=y+"="+val}}cmds.length=i;return cmds}var utils={encode_col:encode_col,
   }
 
   /* ---------- 选择文件 ---------- */
-  dropEl.addEventListener('click', function () { fileInput.click(); });
+  // 点击由 <label for="fileInput"> 原生触发，别再手动 .click()：
+  // 手机上手动触发隐藏 input 会被浏览器安全策略挡掉，这就是"点了没反应"的根因
   dropEl.addEventListener('dragover', function (e) { e.preventDefault(); dropEl.classList.add('over'); });
   dropEl.addEventListener('dragleave', function () { dropEl.classList.remove('over'); });
   dropEl.addEventListener('drop', function (e) {
